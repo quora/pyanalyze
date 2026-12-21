@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- When a call passes `*args` or `**kwargs` of unknown length or keys (anything
+  but a tuple or `TypedDict`), try the overloads that take `*args` or `**kwargs`
+  first, as mypy does. `asyncio.gather(*coros)` is now `list[T]`, not `tuple[T]`
 - Infer `dict.keys()`, `.values()` and `.items()` as `dict_keys`,
   `dict_values` and `dict_items`, as typeshed does, so that methods such
   as `__reversed__` are available. Methods that classes such as the dict
