@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Support `NewType` over generic aliases such as `list[int]`
+- Support lists of types as arguments for `ParamSpec` parameters of generic
+  classes and type aliases (e.g. `Alias[[int, str]]`), and calls through
+  values annotated with a type alias
+- Fix crash on `TypeAliasType` aliases with unhashable arguments and on
+  truthiness checks of PEP 695 type aliases
 - When a call passes `*args` or `**kwargs` of unknown length or keys (anything
   but a tuple or `TypedDict`), try the overloads that take `*args` or `**kwargs`
   first, as mypy does. `asyncio.gather(*coros)` is now `list[T]`, not `tuple[T]`
