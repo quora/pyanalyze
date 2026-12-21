@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid executing a module twice when its parent package imports it
+- Make `register_error_code` idempotent
 - Support `NewType` over generic aliases such as `list[int]`
 - Support lists of types as arguments for `ParamSpec` parameters of generic
   classes and type aliases (e.g. `Alias[[int, str]]`), and calls through
