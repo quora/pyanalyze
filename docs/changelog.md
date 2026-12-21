@@ -4,6 +4,21 @@
 
 - Avoid executing a module twice when its parent package imports it
 - Make `register_error_code` idempotent
+- Support `NewType` over generic aliases such as `list[int]`
+- Support lists of types as arguments for `ParamSpec` parameters of generic
+  classes and type aliases (e.g. `Alias[[int, str]]`), and calls through
+  values annotated with a type alias
+- Fix crash on `TypeAliasType` aliases with unhashable arguments and on
+  truthiness checks of PEP 695 type aliases
+- When a call passes `*args` or `**kwargs` of unknown length or keys (anything
+  but a tuple or `TypedDict`), try the overloads that take `*args` or `**kwargs`
+  first, as mypy does. `asyncio.gather(*coros)` is now `list[T]`, not `tuple[T]`
+- Infer `dict.keys()`, `.values()` and `.items()` as `dict_keys`,
+  `dict_values` and `dict_items`, as typeshed does, so that methods such
+  as `__reversed__` are available. Methods that classes such as the dict
+  views get from their stub base classes are now found even though the
+  runtime class only registers with the ABC. Method stubs are now parsed
+  in the module of the stub rather than the runtime `__module__`
 - Add support for Python 3.14 and 3.15
 - Support lazily evaluated annotations (PEP 649) that refer to names
   defined only under `TYPE_CHECKING`
