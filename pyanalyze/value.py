@@ -28,7 +28,7 @@ from contextlib import AbstractContextManager
 from dataclasses import InitVar, dataclass, field
 from itertools import chain
 from types import FunctionType, ModuleType
-from typing import Any, Callable, Optional, TypeVar, Union
+from typing import Any, Callable, Optional, TypeVar, Union, get_origin
 
 import qcore
 from typing_extensions import ParamSpec, Protocol, assert_never
@@ -407,6 +407,10 @@ class AnyValue(Value):
     def can_assign(self, other: Value, ctx: CanAssignContext) -> CanAssign:
         if isinstance(other, (AnnotatedValue, MultiValuedValue)):
             return super().can_assign(other, ctx)
+        if self.source in _UNRESOLVED_SOURCES:
+            # An annotation we could not resolve accepts anything, so treat this as
+            # a match due to Any to avoid picking the wrong overload.
+            ctx.record_any_used()
         return {}  # Always allowed
 
     def can_overlap(
@@ -414,6 +418,12 @@ class AnyValue(Value):
     ) -> Optional[CanAssignError]:
         return None  # always overlaps
 
+
+_UNRESOLVED_SOURCES = {
+    AnySource.error,
+    AnySource.inference,
+    AnySource.unresolved_import,
+}
 
 UNRESOLVED_VALUE = AnyValue(AnySource.default)
 """The default instance of :class:`AnyValue`.
@@ -888,6 +898,17 @@ class TypedValue(Value):
                     other, ctx
                 ):
                     return None
+                # set, frozenset and the dict key and item views compare equal
+                # when they have the same elements, as in mypy
+                if _is_set_like(self) and _is_set_like(other):
+                    self_elt = self.get_generic_arg_for_type(
+                        collections.abc.Set, ctx, 0
+                    )
+                    other_elt = other.get_generic_arg_for_type(
+                        collections.abc.Set, ctx, 0
+                    )
+                    if self_elt.can_overlap(other_elt, ctx, mode) is None:
+                        return None
             return CanAssignError(
                 f"{self} and {other} cannot overlap", [left_errors, right_errors]
             )
@@ -956,8 +977,9 @@ class NewTypeValue(TypedValue):
 
     Corresponds to ``typing.NewType``.
 
-    This is a subclass of :class:`TypedValue`. Currently only NewTypes over simple,
-    non-generic types are supported.
+    This is a subclass of :class:`TypedValue`. For a NewType over a generic alias
+    such as ``list[int]``, the type is the origin class (``list``) and the generic
+    arguments are not used.
 
     """
 
@@ -967,7 +989,8 @@ class NewTypeValue(TypedValue):
     """Underlying ``NewType`` object."""
 
     def __init__(self, newtype: Any) -> None:
-        super().__init__(newtype.__supertype__)
+        supertype = newtype.__supertype__
+        super().__init__(get_origin(supertype) or supertype)
         self.name = newtype.__name__
         self.newtype = newtype
 
@@ -3389,6 +3412,12 @@ def _deliteral(value: Value) -> Value:
     if isinstance(value, SequenceValue):
         value = TypedValue(value.typ)
     return value
+
+
+def _is_set_like(value: TypedValue) -> bool:
+    return isinstance(value.typ, type) and safe_issubclass(
+        value.typ, collections.abc.Set
+    )
 
 
 def is_overlapping(left: Value, right: Value, ctx: CanAssignContext) -> bool:

@@ -5,6 +5,35 @@
 - Fix type inference when the same value is matched against a protocol
   with different type arguments, e.g. `sorted(zip(a, b), key=itemgetter(1))`
   is now `list[tuple[A, B]]` instead of `list[SupportsGetItem[Any, Any]]`
+- Do not report `unsafe_comparison` when comparing sets, frozensets and
+  dict key or item views whose element types overlap, as mypy does
+- Support PEP 695 type aliases in stubs, and `*` unpacking (PEP 646) in
+  stubs and string annotations
+- Support subscripting generic aliases such as `Union[list[T], set[T]]` in
+  string annotations
+- Find overloads of functions whose `__module__` was changed after they were
+  defined, as pandas' `@set_module` does
+- Treat a match on an overload parameter whose annotation could not be
+  resolved as a match due to `Any`
+- Fix crash on classes inheriting from `Any`
+- Fix crash on objects whose `__getattr__` fails during asynq checks
+- Avoid executing a module twice when its parent package imports it
+- Make `register_error_code` idempotent
+- Support `NewType` over generic aliases such as `list[int]`
+- Support lists of types as arguments for `ParamSpec` parameters of generic
+  classes and type aliases (e.g. `Alias[[int, str]]`), and calls through
+  values annotated with a type alias
+- Fix crash on `TypeAliasType` aliases with unhashable arguments and on
+  truthiness checks of PEP 695 type aliases
+- When a call passes `*args` or `**kwargs` of unknown length or keys (anything
+  but a tuple or `TypedDict`), try the overloads that take `*args` or `**kwargs`
+  first, as mypy does. `asyncio.gather(*coros)` is now `list[T]`, not `tuple[T]`
+- Infer `dict.keys()`, `.values()` and `.items()` as `dict_keys`,
+  `dict_values` and `dict_items`, as typeshed does, so that methods such
+  as `__reversed__` are available. Methods that classes such as the dict
+  views get from their stub base classes are now found even though the
+  runtime class only registers with the ABC. Method stubs are now parsed
+  in the module of the stub rather than the runtime `__module__`
 - Add support for Python 3.14 and 3.15
 - Support lazily evaluated annotations (PEP 649) that refer to names
   defined only under `TYPE_CHECKING`
