@@ -13,13 +13,12 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, ClassVar, Optional, Union
 
-import asynq
 import qcore
 
 from .annotated_types import EnumName
 from .annotations import Context, type_from_annotations, type_from_runtime
 from .options import Options, PyObjectSequenceOption
-from .safe import get_annotations, safe_isinstance, safe_issubclass
+from .safe import get_annotations, is_async_fn, safe_isinstance, safe_issubclass
 from .signature import MaybeSignature
 from .stacked_scopes import Composite
 from .value import (
@@ -81,7 +80,7 @@ class AttrContext:
         return UNINITIALIZED_VALUE
 
     def get_attribute_from_typeshed_recursively(
-        self, fq_name: str, *, on_class: bool
+        self, fq_name: Union[type, str], *, on_class: bool
     ) -> tuple[Value, object]:
         return UNINITIALIZED_VALUE, None
 
@@ -256,7 +255,7 @@ def _unwrap_value_from_subclass(result: Value, ctx: AttrContext) -> Value:
             and _static_hasattr(cls_val, "instance")
             and not isinstance(cls_val.instance, type)
         )
-        or asynq.is_async_fn(cls_val)
+        or is_async_fn(cls_val)
     ):
         # static or class method
         return KnownValue(cls_val)
@@ -374,7 +373,7 @@ def _unwrap_value_from_typed(result: Value, typ: type, ctx: AttrContext) -> Valu
     ):
         # non-static method
         return UnboundMethodValue(ctx.attr, ctx.root_composite, typevars=typevars)
-    elif asynq.is_async_fn(cls_val):
+    elif is_async_fn(cls_val):
         # static or class method
         return result
     elif _static_hasattr(cls_val, "func_code"):
@@ -593,6 +592,16 @@ def _get_attribute_from_mro(
         except Exception:
             # It exists, but has a broken __getattr__ or something
             return AnyValue(AnySource.inference), typ, True
+
+        if safe_isinstance(typ, type):
+            # Classes such as the dict views are registered with their ABCs at
+            # runtime instead of inheriting from them, so the runtime MRO misses
+            # methods that the stubs give them through their base classes.
+            typeshed_type, provider = ctx.get_attribute_from_typeshed_recursively(
+                typ, on_class=on_class or ctx.skip_unwrap
+            )
+            if typeshed_type is not UNINITIALIZED_VALUE:
+                return typeshed_type, provider, False
 
     return UNINITIALIZED_VALUE, object, False
 

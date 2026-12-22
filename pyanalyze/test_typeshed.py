@@ -13,7 +13,7 @@ import typing
 import urllib.parse
 from collections.abc import Collection, MutableSequence, Reversible, Sequence, Set
 from pathlib import Path
-from typing import Dict, Generic, List, NewType, Type, TypeVar, Union
+from typing import Any, Dict, Generic, List, NewType, Type, TypeVar, Union
 from unittest.mock import ANY
 from urllib.error import HTTPError
 
@@ -239,6 +239,7 @@ class TestBundledStubs(TestNameCheckVisitorBase):
         assert tsf.resolve_name(mod, "constant") == TypedValue(int)
         assert tsf.resolve_name(mod, "aliased_constant") == TypedValue(int)
         assert tsf.resolve_name(mod, "explicitly_aliased_constant") == TypedValue(int)
+        assert tsf.resolve_name(mod, "pep695_aliased_constant") == TypedValue(int)
 
     def test_overloaded(self):
         tsf = TypeshedFinder.make(Checker(), TEST_OPTIONS, verbose=True)
@@ -516,6 +517,18 @@ class TestGetGenericBases:
         one = KnownValue(1)
         assert {GenericChild: {T: one}, Parent: {T: one}} == self.get_generic_bases(
             GenericChild, [one]
+        )
+
+    def test_runtime_with_any_base(self):
+        class ParentFromAny(Any):
+            pass
+
+        class ChildFromAny(ParentFromAny):
+            pass
+
+        assert {ParentFromAny: {}} == self.get_generic_bases(ParentFromAny)
+        assert {ChildFromAny: {}, ParentFromAny: {}} == self.get_generic_bases(
+            ChildFromAny
         )
 
     def check(

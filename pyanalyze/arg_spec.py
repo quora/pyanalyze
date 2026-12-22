@@ -17,7 +17,7 @@ import typing
 from collections.abc import Generator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from re import Pattern
-from types import FunctionType, MethodType, ModuleType
+from types import FunctionType, MethodType, ModuleType, SimpleNamespace
 from typing import Any, Callable, Generic, Optional, TypeVar, Union
 from unittest import mock
 
@@ -40,6 +40,7 @@ from .safe import (
     all_of_type,
     get_fully_qualified_name,
     hasattr_static,
+    is_async_fn,
     is_newtype,
     is_typing_name,
     safe_equals,
@@ -151,13 +152,7 @@ def is_dot_asynq_function(obj: Any, native: bool = False) -> bool:
         return False
     if obj is self_obj:
         return False
-    try:
-        is_async_fn = asynq.is_async_fn(self_obj)
-    except Exception:
-        # The object may have a buggy __getattr__. Ignore it. This happens with
-        # pylons request objects.
-        return False
-    if not is_async_fn:
+    if not is_async_fn(self_obj):
         return False
 
     if native:
@@ -697,9 +692,18 @@ class ArgSpecCache:
             if safe_hasattr(inner_obj, "__module__") and safe_hasattr(
                 inner_obj, "__qualname__"
             ):
-                sig = self._maybe_make_overloaded_signature(
-                    typing.get_overloads(inner_obj), impl, is_asynq
-                )
+                overloads = typing.get_overloads(inner_obj)
+                if not overloads and isinstance(inner_obj, FunctionType):
+                    module = inner_obj.__globals__.get("__name__")
+                    if module != inner_obj.__module__:
+                        # Decorators like pandas' @set_module change __module__
+                        # after the overloads were registered.
+                        overloads = typing.get_overloads(
+                            SimpleNamespace(  # static analysis: ignore[incompatible_argument]
+                                __module__=module, __qualname__=inner_obj.__qualname__
+                            )
+                        )
+                sig = self._maybe_make_overloaded_signature(overloads, impl, is_asynq)
                 if sig is not None:
                     return sig
             fq_name = get_fully_qualified_name(obj)
@@ -1113,6 +1117,9 @@ class ArgSpecCache:
                 else:
                     args = ()
                 generic_bases.update(self.get_generic_bases(base.typ, args))
+            elif isinstance(base, AnyValue):
+                # e.g. class C(Any), which is allowed at runtime in 3.11+
+                continue
             else:
                 return None
         return generic_bases
