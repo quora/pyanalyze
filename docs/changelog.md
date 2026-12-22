@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix type inference when the same value is matched against a protocol
+  with different type arguments, e.g. `sorted(zip(a, b), key=itemgetter(1))`
+  is now `list[tuple[A, B]]` instead of `list[SupportsGetItem[Any, Any]]`
 - Do not report `unsafe_comparison` when comparing sets, frozensets and
   dict key or item views whose element types overlap, as mypy does
 - Support PEP 695 type aliases in stubs, and `*` unpacking (PEP 646) in
