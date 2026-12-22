@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Do not report `unsafe_comparison` when comparing sets, frozensets and
+  dict key or item views whose element types overlap, as mypy does
 - Support PEP 695 type aliases in stubs, and `*` unpacking (PEP 646) in
   stubs and string annotations
 - Support subscripting generic aliases such as `Union[list[T], set[T]]` in
