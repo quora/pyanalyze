@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix crash on classes inheriting from `Any`
+- Fix crash on objects whose `__getattr__` fails during asynq checks
 - Avoid executing a module twice when its parent package imports it
 - Make `register_error_code` idempotent
 - Support `NewType` over generic aliases such as `list[int]`
