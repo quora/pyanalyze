@@ -279,3 +279,24 @@ class TestBindDecorator(TestNameCheckVisitorBase):
 
             def f2(self):
                 self.f1.dirty()  # should be ok
+
+
+class TestAsynqClassmethodSelf(TestNameCheckVisitorBase):
+    @assert_passes()
+    def test_classmethod_returning_self(self):
+        from asynq import asynq
+        from typing_extensions import Self
+
+        class C:
+            @asynq()
+            @classmethod
+            def load(cls) -> Self:
+                return cls()
+
+        class Child(C):
+            pass
+
+        @asynq()
+        def capybara():
+            assert_is_value((yield C.load.asynq()), TypedValue(C))
+            assert_is_value((yield Child.load.asynq()), TypedValue(Child))

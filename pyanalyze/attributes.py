@@ -111,6 +111,17 @@ def get_attribute(ctx: AttrContext) -> Value:
     root_value = get_root_value(ctx.root_value)
     if isinstance(root_value, KnownValue):
         attribute_value = _get_attribute_from_known(root_value.val, ctx)
+        if (
+            ctx.attr == "asynq"
+            and isinstance(root_value, KnownValueWithTypeVars)
+            and isinstance(attribute_value, KnownValue)
+        ):
+            from .arg_spec import is_dot_asynq_function
+
+            if is_dot_asynq_function(attribute_value.val):
+                attribute_value = attribute_value.substitute_typevars(
+                    root_value.typevars
+                )
     elif isinstance(root_value, TypedValue):
         if (
             isinstance(root_value, CallableValue)
