@@ -804,6 +804,32 @@ class TestGenericMutators(TestNameCheckVisitorBase):
             assert_is_value(strong_dict, expected)
 
     @assert_passes()
+    def test_chained_calls(self):
+        def setdefault():
+            d = {}
+            d.setdefault("a", {}).setdefault("b", {}).setdefault("c", {})
+            assert_is_value(
+                d, DictIncompleteValue(dict, [KVPair(KnownValue("a"), KnownValue({}))])
+            )
+
+        def setdefault_through_subscript():
+            d = {}
+            d.setdefault("a", {"k": {}})["k"].setdefault("b", {})
+            assert_is_value(
+                d,
+                DictIncompleteValue(
+                    dict, [KVPair(KnownValue("a"), KnownValue({"k": {}}))]
+                ),
+            )
+
+        def pop():
+            d = {"a": {"b": 1}, "c": 2}
+            assert_is_value(d.pop("a").pop("b"), KnownValue(1))
+            assert_is_value(
+                d, DictIncompleteValue(dict, [KVPair(KnownValue("c"), KnownValue(2))])
+            )
+
+    @assert_passes()
     def test_dict_pop(self):
         from typing import Dict
 

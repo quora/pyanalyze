@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix crash and wrong inference on chained calls to methods that modify
+  their receiver, e.g. `d.setdefault("a", {}).setdefault("b", {})` or
+  `d.pop("a").pop("b")` (#741)
 - Accept any callable for `Callable[[Unpack[Ts]], T]` with a `TypeVarTuple`,
   instead of reporting an error, and support `Unpack` of a tuple in `Callable`
   parameter lists. This fixes false positives on `loop.run_in_executor()` and
