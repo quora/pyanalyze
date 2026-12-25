@@ -5472,6 +5472,14 @@ class NameCheckVisitor(node_visitor.ReplacingNodeVisitor):
 
     def varname_for_constraint(self, node: ast.AST) -> Optional[VarnameWithOrigin]:
         """Given a node, returns a variable name that could be used in a local scope."""
+        # Only names and walruses, and attributes and subscripts of them, have a
+        # varname. Do not visit anything else: the node was already visited, and
+        # visiting a call again would apply its effects a second time.
+        root = node
+        while isinstance(root, (ast.Attribute, ast.Subscript)):
+            root = root.value
+        if not isinstance(root, (ast.Name, ast.NamedExpr)):
+            return None
         composite = self.composite_from_node(node)
         return composite.varname
 
