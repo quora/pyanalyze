@@ -263,6 +263,17 @@ h.translate('{foo')  # line 5
         {}  # dict: ignore
 
 
+def test_help_lists_checks_once():
+    class Visitor(BaseNodeVisitor):
+        error_code_enum = ErrorCode
+
+    help_text = Visitor._get_argument_parser().format_help()
+    options, _, supported_checks = help_text.partition("Supported checks:")
+    for code in ErrorCode:
+        assert code.name not in options
+        assert code.name in supported_checks
+
+
 class DuplicateVisitor(BaseNodeVisitor):
     def visit_While(self, node):
         self.show_error(node, "while loops take too long", ErrorCode.no_while)
