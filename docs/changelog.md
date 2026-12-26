@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- List the supported checks only once in the `--help` output
 - Accept any callable for `Callable[[Unpack[Ts]], T]` with a `TypeVarTuple`,
   instead of reporting an error, and support `Unpack` of a tuple in `Callable`
   parameter lists. This fixes false positives on `loop.run_in_executor()` and
